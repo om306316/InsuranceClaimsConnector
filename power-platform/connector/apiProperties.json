@@ -1,0 +1,23 @@
+{
+  "properties": {
+    "connectionParameters": {
+      "api_key": {
+        "type": "securestring",
+        "uiDefinition": {
+          "displayName": "Connector API Key",
+          "description": "API key passed in the X-API-Key header for Insurance Claims Triage API.",
+          "tooltip": "Provide the connector API key from your secret store.",
+          "constraints": {
+            "tabIndex": 2,
+            "clearText": false,
+            "required": "true"
+          }
+        }
+      }
+    },
+    "iconBrandColor": "#176B78",
+    "capabilities": ["actions"],
+    "publisher": "Om Prakash",
+    "stackOwner": "Independent Project"
+  }
+}

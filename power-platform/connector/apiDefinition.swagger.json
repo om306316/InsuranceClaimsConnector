@@ -1,0 +1,168 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "Insurance Claims Triage Custom Connector",
+    "description": "Power Platform Custom Connector for automated insurance claim intake, SQL-backed triage routing, and Copilot Studio agent escalation.",
+    "version": "1.0.0"
+  },
+  "host": "localhost:5000",
+  "basePath": "/",
+  "schemes": ["https", "http"],
+  "consumes": ["application/json"],
+  "produces": ["application/json"],
+  "securityDefinitions": {
+    "api_key": {
+      "type": "apiKey",
+      "in": "header",
+      "name": "X-API-Key"
+    }
+  },
+  "security": [
+    {
+      "api_key": []
+    }
+  ],
+  "paths": {
+    "/api/v1/claims": {
+      "post": {
+        "operationId": "SubmitClaim",
+        "summary": "Submit and auto-triage an insurance claim",
+        "description": "Validates policy claim input, applies deterministic risk triage, persists the claim and audit event in SQL, and supports safe retries via Idempotency-Key.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "type": "string",
+            "required": false,
+            "x-ms-summary": "Idempotency Key",
+            "description": "Optional retry-safe correlation key for Power Automate flows."
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ClaimSubmissionRequest"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Claim created and triaged",
+            "schema": { "$ref": "#/definitions/ClaimRecord" }
+          },
+          "200": {
+            "description": "Idempotent replay returned existing claim",
+            "schema": { "$ref": "#/definitions/ClaimRecord" }
+          },
+          "400": { "description": "Validation error" },
+          "401": { "description": "Unauthorized" }
+        }
+      },
+      "get": {
+        "operationId": "ListClaims",
+        "summary": "List claims with optional status filter",
+        "description": "Retrieves recent claims for Power Apps galleries or Copilot Studio status lookups.",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "type": "string",
+            "required": false,
+            "x-ms-summary": "Claim Status",
+            "description": "Optional status filter (Approved, PendingReview, Escalated)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of claims"
+          }
+        }
+      }
+    },
+    "/api/v1/claims/{claimId}": {
+      "get": {
+        "operationId": "GetClaim",
+        "summary": "Get claim details and audit trail",
+        "parameters": [
+          {
+            "name": "claimId",
+            "in": "path",
+            "type": "string",
+            "required": true,
+            "x-ms-summary": "Claim ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Claim found",
+            "schema": { "$ref": "#/definitions/ClaimRecord" }
+          },
+          "404": { "description": "Claim not found" }
+        }
+      }
+    },
+    "/api/v1/claims/{claimId}/escalate": {
+      "post": {
+        "operationId": "EscalateClaim",
+        "summary": "Escalate a claim to Special Investigations",
+        "parameters": [
+          {
+            "name": "claimId",
+            "in": "path",
+            "type": "string",
+            "required": true,
+            "x-ms-summary": "Claim ID"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": { "$ref": "#/definitions/EscalateClaimRequest" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Claim escalated",
+            "schema": { "$ref": "#/definitions/ClaimRecord" }
+          },
+          "404": { "description": "Claim not found" }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "ClaimSubmissionRequest": {
+      "type": "object",
+      "required": ["policyNumber", "claimantName", "incidentType", "claimAmount"],
+      "properties": {
+        "policyNumber": { "type": "string", "x-ms-summary": "Policy Number" },
+        "claimantName": { "type": "string", "x-ms-summary": "Claimant Name" },
+        "incidentType": { "type": "string", "x-ms-summary": "Incident Type" },
+        "claimAmount": { "type": "number", "x-ms-summary": "Claim Amount" },
+        "description": { "type": "string", "x-ms-summary": "Incident Description" }
+      }
+    },
+    "EscalateClaimRequest": {
+      "type": "object",
+      "required": ["reason", "escalatedBy"],
+      "properties": {
+        "reason": { "type": "string", "x-ms-summary": "Escalation Reason" },
+        "escalatedBy": { "type": "string", "x-ms-summary": "Escalated By" }
+      }
+    },
+    "ClaimRecord": {
+      "type": "object",
+      "properties": {
+        "claimId": { "type": "string" },
+        "policyNumber": { "type": "string" },
+        "claimantName": { "type": "string" },
+        "incidentType": { "type": "string" },
+        "claimAmount": { "type": "number" },
+        "triageRoute": { "type": "string" },
+        "status": { "type": "string" },
+        "riskScore": { "type": "integer" }
+      }
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "schemaVersion": "1.0",
+  "agentName": "InsuranceClaimsTriageAssistant",
+  "description": "Copilot Studio agent configuration that assists insurance operations staff with claim intake, status lookup, and governed escalation via the Insurance Claims Custom Connector.",
+  "connectorSpecPath": "../connector/apiDefinition.swagger.json",
+  "actions": [
+    {
+      "operationId": "SubmitClaim",
+      "confirmationRequired": false,
+      "description": "Submit a new claim and receive a deterministic triage decision."
+    },
+    {
+      "operationId": "GetClaim",
+      "confirmationRequired": false,
+      "description": "Look up a claim record and full SQL audit trail by Claim ID."
+    },
+    {
+      "operationId": "ListClaims",
+      "confirmationRequired": false,
+      "description": "List recent claims filtered by status (Approved, PendingReview, Escalated)."
+    },
+    {
+      "operationId": "EscalateClaim",
+      "confirmationRequired": true,
+      "description": "Escalate an existing claim to Special Investigations with human-in-the-loop confirmation."
+    }
+  ],
+  "guardrails": {
+    "requireConfirmationOnEscalation": true,
+    "neverExposeApiKey": true,
+    "auditAllMutations": true
+  }
+}

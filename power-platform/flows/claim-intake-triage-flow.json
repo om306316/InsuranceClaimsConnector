@@ -1,0 +1,96 @@
+{
+  "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "name": "InsuranceClaimIntakeAndTriageFlow",
+    "description": "Power Automate Cloud Flow that receives a claim intake event, invokes the Insurance Claims Custom Connector with an Idempotency-Key, and branches by triageRoute."
+  },
+  "triggers": {
+    "When_a_claim_is_submitted": {
+      "type": "Request",
+      "kind": "Http",
+      "inputs": {
+        "schema": {
+          "type": "object",
+          "required": ["policyNumber", "claimantName", "incidentType", "claimAmount"],
+          "properties": {
+            "policyNumber": { "type": "string" },
+            "claimantName": { "type": "string" },
+            "incidentType": { "type": "string" },
+            "claimAmount": { "type": "number" },
+            "description": { "type": "string" }
+          }
+        }
+      }
+    }
+  },
+  "actions": {
+    "Submit_Claim_Via_Custom_Connector": {
+      "type": "OpenApiConnection",
+      "runAfter": {},
+      "inputs": {
+        "host": {
+          "connectionName": "shared_insuranceclaimstriage",
+          "operationId": "SubmitClaim"
+        },
+        "parameters": {
+          "Idempotency-Key": "@{workflow().run.name}",
+          "body": "@triggerBody()"
+        }
+      }
+    },
+    "Route_By_Triage_Decision": {
+      "type": "Switch",
+      "runAfter": {
+        "Submit_Claim_Via_Custom_Connector": ["Succeeded"]
+      },
+      "expression": "@body('Submit_Claim_Via_Custom_Connector')?['triageRoute']",
+      "cases": {
+        "AutoApprove": {
+          "case": "AutoApprove",
+          "actions": {
+            "Respond_AutoApproved": {
+              "type": "Response",
+              "inputs": {
+                "statusCode": 200,
+                "body": {
+                  "claimId": "@body('Submit_Claim_Via_Custom_Connector')?['claimId']",
+                  "outcome": "AutoApproved"
+                }
+              }
+            }
+          }
+        },
+        "SpecialInvestigations": {
+          "case": "SpecialInvestigations",
+          "actions": {
+            "Respond_Escalated": {
+              "type": "Response",
+              "inputs": {
+                "statusCode": 202,
+                "body": {
+                  "claimId": "@body('Submit_Claim_Via_Custom_Connector')?['claimId']",
+                  "outcome": "EscalatedToSIU"
+                }
+              }
+            }
+          }
+        }
+      },
+      "default": {
+        "actions": {
+          "Respond_AdjusterReview": {
+            "type": "Response",
+            "inputs": {
+              "statusCode": 202,
+              "body": {
+                "claimId": "@body('Submit_Claim_Via_Custom_Connector')?['claimId']",
+                "outcome": "QueuedForAdjusterReview"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
