@@ -6,10 +6,10 @@ An independent C#/.NET 10 backend service and Power Platform integration package
 
 ```mermaid
 flowchart LR
-    PA[Power Automate Cloud Flow] -->|OpenAPI 2.0 + X-API-Key + Idempotency-Key| API[ClaimsConnector.Api (.NET 10 / C#)]
-    CS[Copilot Studio Agent] -->|Custom Connector Actions| API
-    API --> SVC[ClaimTriageService]
-    SVC --> DB[(SQLite SQL Store: claims + claim_audit_events)]
+    PA["Power Automate Cloud Flow"] -->|"OpenAPI 2.0 + X-API-Key + Idempotency-Key"| API["ClaimsConnector.Api (.NET 10 / C#)"]
+    CS["Copilot Studio Agent"] -->|"Custom Connector Actions"| API
+    API --> SVC["ClaimTriageService"]
+    SVC --> DB[("SQLite SQL Store: claims + claim_audit_events")]
 ```
 
 ## What Is Included
